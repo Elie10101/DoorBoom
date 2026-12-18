@@ -244,8 +244,7 @@ const layerNames = ["Ember", "Crystal", "Void", "Celestial", "Infinity"],
   layerName = (i) => layerNames[i % 5] + (i >= 5 ? " " + (Math.floor(i / 5) + 1) : ""),
   currencyName = (i) => currencyNames[i % 5] + (i >= 5 ? " (tier " + (i + 1) + ")" : ""),
   requirement = (i) => (i + 1) * 25,
-  cleared = () => s.level - 1,
-  prestigeGain = (i) => cleared() < requirement(i) ? 0 : 3 + Math.floor((cleared() - requirement(i)) / 5),
+  prestigeGain = (i) => s.level < requirement(i) ? 0 : 3 + Math.floor((s.level - requirement(i)) / 5),
   permanent = (perk) => s.layers.reduce((sum, layer, i) => sum + layer.levels[perk] * (i + 1), 0),
   prestigeCost = (level) => 2 ** (level + 1),
   resetTarget = () => upgradePage < 0
@@ -280,11 +279,11 @@ function renderPrestige() {
   $("list").hidden = upgradePage !== -1;
   $("prestige-shop").hidden = upgradePage === -1;
   const target = resetTarget(), required = requirement(target), gain = prestigeGain(target);
-  $("reset-progress").textContent = layerName(target) + " · " + Math.min(cleared(), required) + "/" + required + " doors cleared this run";
+  $("reset-progress").textContent = layerName(target) + " · Door " + Math.min(s.level, required) + "/" + required + " reached this run";
   $("reset-meter").max = required;
-  $("reset-meter").value = Math.min(cleared(), required);
+  $("reset-meter").value = Math.min(s.level, required);
   $("prestige-open").disabled = gain === 0;
-  $("prestige-open").textContent = gain ? "RESET: +" + gain + " " + currencyName(target).toUpperCase() : "CLEAR DOOR " + required;
+  $("prestige-open").textContent = gain ? "RESET: +" + gain + " " + currencyName(target).toUpperCase() : "REACH DOOR " + required;
   if (upgradePage < 0) return;
   const layer = s.layers[upgradePage];
   const shopState = JSON.stringify([upgradePage, layer]);
@@ -293,7 +292,7 @@ function renderPrestige() {
   $("prestige-wallet").textContent = (layer?.currency || 0) + " " + currencyName(upgradePage);
   $("prestige-description").textContent = layer
     ? "Permanent across every reset. " + layer.resets + " resets collected. Replay this layer to earn more currency."
-    : "Clear " + required + " doors in one run, then reset to unlock this page. First reset earns at least 3 " + currencyName(upgradePage) + ".";
+    : "Reach Door " + required + " in one run, then reset to unlock this page. First reset earns at least 3 " + currencyName(upgradePage) + ".";
   $("prestige-list").replaceChildren();
   ["Eternal blast", "Golden legacy", "Ghost bombers"].forEach((name, perk) => {
     const level = layer?.levels[perk] || 0, weight = upgradePage + 1;
@@ -325,7 +324,7 @@ $("prestige-open").onclick = () => {
   pendingReset = target;
   $("prestige-gain").textContent = "+" + prestigeGain(target) + " " + currencyName(target) +
     (target === s.layers.length ? " and a new permanent upgrade page: " + layerName(target) + "." : ". Spend them on " + layerName(target) + " upgrades.") +
-    " Each extra 5 doors cleared earns +1 currency.";
+    " Every 5 doors beyond the requirement earns +1 currency.";
   $("prestige-dialog").showModal();
 };
 $("prestige-cancel").onclick = () => $("prestige-dialog").close();
