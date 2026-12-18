@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Door Boom!</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <canvas data-art="bomb"></canvas>
+        <h1>DOOR <b>BOOM!</b></h1>
+        <div id="wallet">
+          <canvas data-art="coin"></canvas><span id="cash">$0</span>
+        </div>
+        <button id="sound" aria-label="Toggle sound"></button
+        ><button id="help" aria-label="How to play">?</button>
+      </header>
+      <div class="grid">
+        <section>
+          <div id="arena">
+            <canvas
+              id="world"
+              width="360"
+              height="224"
+              aria-label="Blast the door"
+            ></canvas>
+            <div class="hud">
+              <div class="info">
+                <span id="stage"></span><span id="loot"></span>
+              </div>
+              <div id="name"></div>
+              <div class="hp">
+                <div id="life"></div>
+                <span id="health"></span>
+              </div>
+            </div>
+            <div id="notice"></div>
+          </div>
+          <div class="controls">
+            <button id="blast">
+              <canvas data-art="tnt"></canvas> DETONATE
+              <small>SPACE</small></button
+            ><button id="mega">
+              <div id="charge"></div>
+              <canvas data-art="bolt"></canvas
+              ><span>MEGA BLAST<em id="pct"></em></span>
+            </button>
+          </div>
+        </section>
+        <aside>
+          <div class="shop">
+            <h2><canvas data-art="up"></canvas>UPGRADES</h2>
+            <div id="list"></div>
+          </div>
+          <div class="quest">
+            <canvas data-art="cup"></canvas>
+            <div>
+              <b>MISSION</b>
+              <div id="goal"></div>
+            </div>
+            <button id="claim"></button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Close">X</button>
+      <h2>HOW TO PLAY</h2>
+      <p>
+        Tap the door or hold <strong>Space</strong> to blast. Smash doors to
+        earn cash and buy upgrades.
+      </p>
+      <p>
+        Hit the moving gold target for double damage. Every ten manual blasts
+        unlock a <strong>Mega Blast (M)</strong> that deals 8× damage and
+        carries through to more doors.
+      </p>
+      <p>
+        Every fifth door is a boss. Beat all 25 doors to win, then keep going in
+        endless mode. Claim missions for extra cash!
+      </p>
+      <p id="save"></p>
+      <button id="reset">RESET RUN</button>
+    </dialog>
+    <dialog id="victory">
+      <canvas data-art="cup"></canvas>
+      <h2>VAULT CRACKED!</h2>
+      <p>
+        You blasted through 25 doors and took down all five bosses. Your cash
+        and upgrades carry into endless mode.
+      </p>
+      <button id="continue">KEEP BLASTING</button>
+    </dialog>
+    <script src="game.js"></script>
+  </body>
+</html>
