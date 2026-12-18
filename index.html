@@ -52,7 +52,13 @@
         <aside>
           <div class="shop">
             <h2><canvas data-art="up"></canvas>UPGRADES</h2>
+            <nav id="upgrade-pages" aria-label="Upgrade pages"></nav>
             <div id="list"></div>
+            <div id="prestige-shop" hidden>
+              <div id="prestige-wallet"></div>
+              <p id="prestige-description"></p>
+              <div id="prestige-list"></div>
+            </div>
           </div>
           <div class="quest">
             <canvas data-art="cup"></canvas>
@@ -61,6 +67,12 @@
               <div id="goal"></div>
             </div>
             <button id="claim"></button>
+          </div>
+          <div class="prestige-card">
+            <b>RESET LAYERS</b>
+            <p id="reset-progress"></p>
+            <progress id="reset-meter" max="25" value="0" aria-label="Doors cleared toward reset"></progress>
+            <button id="prestige-open">VIEW RESET</button>
           </div>
         </aside>
       </div>
@@ -82,7 +94,11 @@
         endless mode. Claim missions for extra cash!
       </p>
       <p id="save"></p>
-      <button id="reset">RESET RUN</button>
+      <p>Clear 25 doors to unlock your first prestige reset. Each next layer requires
+        25 more doors cleared in one run. Reset for a new currency and permanent
+        upgrades, or push further for more currency. All prestige progress survives resets.</p>
+      <p>Erase all progress below also deletes every prestige currency and upgrade.</p>
+      <button id="reset">ERASE ALL PROGRESS</button>
     </dialog>
     <dialog id="victory">
       <canvas data-art="cup"></canvas>
@@ -90,8 +106,19 @@
       <p>
         You blasted through 25 doors and took down all five bosses. Your cash
         and upgrades carry into endless mode.
+        You can also reset for permanent upgrades in Reset Layers.
       </p>
       <button id="continue">KEEP BLASTING</button>
+    </dialog>
+    <dialog id="prestige-dialog" aria-labelledby="prestige-title">
+      <h2 id="prestige-title">START A NEW RUN</h2>
+      <p id="prestige-gain"></p>
+      <p>Restart at Door 1. Cash, cash upgrades, Mega charge and mission progress reset.</p>
+      <p class="keep-progress">Keep every unlocked layer, prestige currency, permanent upgrade and sound setting.</p>
+      <div class="reset-actions">
+        <button id="prestige-cancel">KEEP PLAYING</button>
+        <button id="prestige-confirm">RESET &amp; COLLECT</button>
+      </div>
     </dialog>
     <script src="game.js"></script>
   </body>

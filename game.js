@@ -133,7 +133,7 @@ const upgrades = [
     "Auto bomber",
     "bot",
     60,
-    (i) => (i ? i + " blasts/sec" : "Unlock auto fire"),
+    (i) => (i + permanent(2) ? (i + permanent(2)) + " blasts/sec total" : "Unlock auto fire"),
   ],
   ["Cash boost", "cash", 40, (i) => "+" + i * 25 + "% payout"],
   [
@@ -221,6 +221,7 @@ let s = {
   count: 0,
   mute: false,
   hp: 40,
+  layers: [],
 };
 const key = "doorBoomV1";
 try {
@@ -229,6 +230,115 @@ try {
 } catch {
   $("save").textContent = "Saving unavailable in this browser.";
 }
+// Old saves have no layers; keep their current run completely intact.
+if (!Array.isArray(s.layers)) s.layers = [];
+s.layers = s.layers.map((layer) => ({
+  currency: Math.max(0, Number.isFinite(layer?.currency) ? Math.floor(layer.currency) : 0),
+  resets: Math.max(1, Number.isFinite(layer?.resets) ? Math.floor(layer.resets) : 1),
+  levels: Array.from({ length: 3 }, (_, i) =>
+    Math.max(0, Math.min(20, Math.floor(Number(layer?.levels?.[i]) || 0)))),
+}));
+let upgradePage = -1, pendingReset = null, pageCount = -1, prestigeShopState = "";
+const layerNames = ["Ember", "Crystal", "Void", "Celestial", "Infinity"],
+  currencyNames = ["Embers", "Crystals", "Void shards", "Star cores", "Infinity sparks"],
+  layerName = (i) => layerNames[i % 5] + (i >= 5 ? " " + (Math.floor(i / 5) + 1) : ""),
+  currencyName = (i) => currencyNames[i % 5] + (i >= 5 ? " (tier " + (i + 1) + ")" : ""),
+  requirement = (i) => (i + 1) * 25,
+  cleared = () => s.level - 1,
+  prestigeGain = (i) => cleared() < requirement(i) ? 0 : 3 + Math.floor((cleared() - requirement(i)) / 5),
+  permanent = (perk) => s.layers.reduce((sum, layer, i) => sum + layer.levels[perk] * (i + 1), 0),
+  prestigeCost = (level) => 2 ** (level + 1),
+  resetTarget = () => upgradePage < 0 ? s.layers.length : upgradePage;
+function showUpgradePage(page) {
+  upgradePage = page;
+  renderPrestige();
+}
+function renderPrestige() {
+  if (pageCount !== s.layers.length) {
+    pageCount = s.layers.length;
+    $("upgrade-pages").replaceChildren();
+    for (let i = -1; i <= s.layers.length; i++) {
+      const button = document.createElement("button");
+      button.textContent = i < 0 ? "Cash" : layerName(i) + (i === s.layers.length ? " · NEW" : "");
+      button.onclick = () => showUpgradePage(i);
+      $("upgrade-pages").append(button);
+    }
+  }
+  [...$("upgrade-pages").children].forEach((button, i) => {
+    button.setAttribute("aria-pressed", String(i - 1 === upgradePage));
+  });
+  $("list").hidden = upgradePage !== -1;
+  $("prestige-shop").hidden = upgradePage === -1;
+  const target = resetTarget(), required = requirement(target), gain = prestigeGain(target);
+  $("reset-progress").textContent = layerName(target) + " · " + Math.min(cleared(), required) + "/" + required + " doors cleared this run";
+  $("reset-meter").max = required;
+  $("reset-meter").value = Math.min(cleared(), required);
+  $("prestige-open").disabled = gain === 0;
+  $("prestige-open").textContent = gain ? "RESET: +" + gain + " " + currencyName(target).toUpperCase() : "CLEAR DOOR " + required;
+  if (upgradePage < 0) return;
+  const layer = s.layers[upgradePage];
+  const shopState = JSON.stringify([upgradePage, layer]);
+  if (shopState === prestigeShopState) return;
+  prestigeShopState = shopState;
+  $("prestige-wallet").textContent = (layer?.currency || 0) + " " + currencyName(upgradePage);
+  $("prestige-description").textContent = layer
+    ? "Permanent across every reset. " + layer.resets + " resets collected. Replay this layer to earn more currency."
+    : "Clear " + required + " doors in one run, then reset to unlock this page. First reset earns at least 3 " + currencyName(upgradePage) + ".";
+  $("prestige-list").replaceChildren();
+  ["Eternal blast", "Golden legacy", "Ghost bombers"].forEach((name, perk) => {
+    const level = layer?.levels[perk] || 0, weight = upgradePage + 1;
+    const row = document.createElement("div");
+    row.className = "row";
+    const description = document.createElement("div"), title = document.createElement("strong"), detail = document.createElement("span");
+    title.textContent = name;
+    detail.textContent = "Lv. " + level + "/20 · " + (perk === 0 ? "×" + 2 ** weight + " damage per level" : perk === 1 ? "×" + (1.75 ** weight).toFixed(2) + " door cash per level" : "+" + weight + " auto blasts/sec per level");
+    description.append(title, detail);
+    const buy = document.createElement("button");
+    buy.textContent = !layer ? "LOCKED" : level === 20 ? "MAX" : prestigeCost(level).toLocaleString();
+    buy.setAttribute("aria-label", "Upgrade " + name + " for " + prestigeCost(level) + " " + currencyName(upgradePage));
+    buy.disabled = !layer || level >= 20 || layer.currency < prestigeCost(level);
+    buy.onclick = () => {
+      if (!layer || layer.levels[perk] >= 20 || layer.currency < prestigeCost(layer.levels[perk])) return;
+      layer.currency -= prestigeCost(layer.levels[perk]);
+      layer.levels[perk]++;
+      sound(600, 0.2);
+      update();
+    };
+    row.append(description, buy);
+    $("prestige-list").append(row);
+  });
+}
+$("prestige-open").onclick = () => {
+  const target = resetTarget();
+  if (!prestigeGain(target)) return;
+  release();
+  pendingReset = target;
+  $("prestige-gain").textContent = "+" + prestigeGain(target) + " " + currencyName(target) +
+    (target === s.layers.length ? " and a new permanent upgrade page: " + layerName(target) + "." : ". Spend them on " + layerName(target) + " upgrades.") +
+    " Each extra 5 doors cleared earns +1 currency.";
+  $("prestige-dialog").showModal();
+};
+$("prestige-cancel").onclick = () => $("prestige-dialog").close();
+$("prestige-dialog").onclose = () => { pendingReset = null; };
+$("prestige-confirm").onclick = () => {
+  const target = pendingReset;
+  if (target === null || target > s.layers.length || !prestigeGain(target)) return;
+  const gain = prestigeGain(target);
+  if (!s.layers[target]) s.layers.push({ currency: 0, resets: 0, levels: [0, 0, 0] });
+  s.layers[target].currency += gain;
+  s.layers[target].resets++;
+  Object.assign(s, { level: 1, money: 0, lv: [0, 0, 0, 0], charge: 0, mission: 0, count: 0, hp: 40 });
+  pendingReset = null;
+  release();
+  auto = 0;
+  particles = [];
+  shake = flash = 0;
+  upgradePage = target;
+  $("prestige-dialog").close();
+  scenery();
+  update();
+  tell("+" + gain + " " + currencyName(target).toUpperCase());
+};
 function save() {
   try {
     localStorage.setItem(key, JSON.stringify(s));
@@ -242,9 +352,9 @@ const boss = () => s.level % 5 === 0,
     Math.round((40 * 1.24 ** (s.level - 1) * (boss() ? 2 : 1)) / 5) * 5,
   reward = () =>
     Math.round(
-      25 * 1.18 ** (s.level - 1) * (boss() ? 3 : 1) * (1 + s.lv[2] * 0.25),
+      25 * 1.18 ** (s.level - 1) * (boss() ? 3 : 1) * (1 + s.lv[2] * 0.25) * 1.75 ** permanent(1),
     ),
-  damage = () => Math.round(10 * 1.57 ** s.lv[0]),
+  damage = () => Math.round(10 * 1.57 ** s.lv[0] * 2 ** permanent(0)),
   goal = () => 3 + (s.mission % 3),
   bonus = () => Math.round(35 * 1.75 ** s.mission),
   money = (n) =>
@@ -290,6 +400,7 @@ function update() {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path fill="currentColor" d="M3 9h4l5-5v16l-5-5H3Z"/><path d="' +
     (s.mute ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8M19 5q7 7 0 14") +
     '"/></svg>';
+  renderPrestige();
   save();
 }
 // Cache masonry and floor between blasts.
@@ -655,7 +766,7 @@ $("reset").onclick = () => {
     location.reload();
   } else $("reset").textContent = "CONFIRM RESET";
 };
-modal.onclose = () => ($("reset").textContent = "RESET RUN");
+modal.onclose = () => ($("reset").textContent = "ERASE ALL PROGRESS");
 function position(e) {
   let r = world.getBoundingClientRect(),
     scale = Math.max(r.width / 360, r.height / 224);
@@ -707,13 +818,13 @@ function frame(now) {
   let t = now / 1000,
     dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!modal.open && !$("victory").open && !document.hidden) {
+  if (!document.querySelector("dialog[open]") && !document.hidden) {
     if (held && now >= next) {
       hit();
       next = now + 265;
     }
-    auto += dt * s.lv[1];
-    if (auto >= 1) {
+    auto += dt * (s.lv[1] + permanent(2));
+    while (auto >= 1 && !document.querySelector("dialog[open]")) {
       hit("auto");
       auto--;
     }
