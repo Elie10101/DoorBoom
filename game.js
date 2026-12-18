@@ -244,7 +244,7 @@ const layerNames = ["Ember", "Crystal", "Void", "Celestial", "Infinity"],
   layerName = (i) => layerNames[i % 5] + (i >= 5 ? " " + (Math.floor(i / 5) + 1) : ""),
   currencyName = (i) => currencyNames[i % 5] + (i >= 5 ? " (tier " + (i + 1) + ")" : ""),
   requirement = (i) => (i + 1) * 25,
-  prestigeGain = (i) => s.level < requirement(i) ? 0 : 3 + Math.floor((s.level - requirement(i)) / 5),
+  prestigeGain = (i) => s.level - 1 < requirement(i) ? 0 : 3 + Math.floor((s.level - 1 - requirement(i)) / 5),
   permanent = (perk) => s.layers.reduce((sum, layer, i) => sum + layer.levels[perk] * (i + 1), 0),
   prestigeCost = (level) => 2 ** (level + 1),
   resetTarget = () => upgradePage < 0
@@ -255,12 +255,10 @@ function showUpgradePage(page) {
   renderPrestige();
 }
 function renderPrestige() {
-  const nextAvailable = prestigeGain(s.layers.length) > 0;
-  const visibleLayers = s.layers.length + Number(nextAvailable);
-  const pagesState = s.layers.length + ":" + nextAvailable;
+  const visibleLayers = s.layers.length;
+  const pagesState = s.layers.length;
   if (upgradePage >= visibleLayers) upgradePage = -1;
   $("upgrade-pages").hidden = visibleLayers === 0;
-  $("prestige-card").hidden = visibleLayers === 0;
   $("prestige-help").hidden = visibleLayers === 0;
   $("prestige-erase-warning").hidden = visibleLayers === 0;
   if (pageCount !== pagesState) {
@@ -268,7 +266,7 @@ function renderPrestige() {
     $("upgrade-pages").replaceChildren();
     for (let i = -1; i < visibleLayers; i++) {
       const button = document.createElement("button");
-      button.textContent = i < 0 ? "Cash" : layerName(i) + (i === s.layers.length ? " · NEW" : "");
+      button.textContent = i < 0 ? "Cash" : layerName(i);
       button.onclick = () => showUpgradePage(i);
       $("upgrade-pages").append(button);
     }
@@ -279,11 +277,9 @@ function renderPrestige() {
   $("list").hidden = upgradePage !== -1;
   $("prestige-shop").hidden = upgradePage === -1;
   const target = resetTarget(), required = requirement(target), gain = prestigeGain(target);
-  $("reset-progress").textContent = layerName(target) + " · Door " + Math.min(s.level, required) + "/" + required + " reached this run";
-  $("reset-meter").max = required;
-  $("reset-meter").value = Math.min(s.level, required);
+  $("prestige-card").hidden = gain === 0;
   $("prestige-open").disabled = gain === 0;
-  $("prestige-open").textContent = gain ? "RESET: +" + gain + " " + currencyName(target).toUpperCase() : "REACH DOOR " + required;
+  $("prestige-open").textContent = gain ? "RESET: +" + gain + " " + currencyName(target).toUpperCase() : "COMPLETE DOOR " + required;
   if (upgradePage < 0) return;
   const layer = s.layers[upgradePage];
   const shopState = JSON.stringify([upgradePage, layer]);
@@ -292,7 +288,7 @@ function renderPrestige() {
   $("prestige-wallet").textContent = (layer?.currency || 0) + " " + currencyName(upgradePage);
   $("prestige-description").textContent = layer
     ? "Permanent across every reset. " + layer.resets + " resets collected. Replay this layer to earn more currency."
-    : "Reach Door " + required + " in one run, then reset to unlock this page. First reset earns at least 3 " + currencyName(upgradePage) + ".";
+    : "Complete Door " + required + " in one run, then reset to unlock this page. First reset earns at least 3 " + currencyName(upgradePage) + ".";
   $("prestige-list").replaceChildren();
   ["Eternal blast", "Golden legacy", "Ghost bombers"].forEach((name, perk) => {
     const level = layer?.levels[perk] || 0, weight = upgradePage + 1;
