@@ -248,16 +248,26 @@ const layerNames = ["Ember", "Crystal", "Void", "Celestial", "Infinity"],
   prestigeGain = (i) => cleared() < requirement(i) ? 0 : 3 + Math.floor((cleared() - requirement(i)) / 5),
   permanent = (perk) => s.layers.reduce((sum, layer, i) => sum + layer.levels[perk] * (i + 1), 0),
   prestigeCost = (level) => 2 ** (level + 1),
-  resetTarget = () => upgradePage < 0 ? s.layers.length : upgradePage;
+  resetTarget = () => upgradePage < 0
+    ? (prestigeGain(s.layers.length) ? s.layers.length : Math.max(0, s.layers.length - 1))
+    : upgradePage;
 function showUpgradePage(page) {
   upgradePage = page;
   renderPrestige();
 }
 function renderPrestige() {
-  if (pageCount !== s.layers.length) {
-    pageCount = s.layers.length;
+  const nextAvailable = prestigeGain(s.layers.length) > 0;
+  const visibleLayers = s.layers.length + Number(nextAvailable);
+  const pagesState = s.layers.length + ":" + nextAvailable;
+  if (upgradePage >= visibleLayers) upgradePage = -1;
+  $("upgrade-pages").hidden = visibleLayers === 0;
+  $("prestige-card").hidden = visibleLayers === 0;
+  $("prestige-help").hidden = visibleLayers === 0;
+  $("prestige-erase-warning").hidden = visibleLayers === 0;
+  if (pageCount !== pagesState) {
+    pageCount = pagesState;
     $("upgrade-pages").replaceChildren();
-    for (let i = -1; i <= s.layers.length; i++) {
+    for (let i = -1; i < visibleLayers; i++) {
       const button = document.createElement("button");
       button.textContent = i < 0 ? "Cash" : layerName(i) + (i === s.layers.length ? " · NEW" : "");
       button.onclick = () => showUpgradePage(i);

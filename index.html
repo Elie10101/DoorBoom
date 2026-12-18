@@ -52,7 +52,7 @@
         <aside>
           <div class="shop">
             <h2><canvas data-art="up"></canvas>UPGRADES</h2>
-            <nav id="upgrade-pages" aria-label="Upgrade pages"></nav>
+            <nav id="upgrade-pages" aria-label="Upgrade pages" hidden></nav>
             <div id="list"></div>
             <div id="prestige-shop" hidden>
               <div id="prestige-wallet"></div>
@@ -68,7 +68,7 @@
             </div>
             <button id="claim"></button>
           </div>
-          <div class="prestige-card">
+          <div class="prestige-card" id="prestige-card" hidden>
             <b>RESET LAYERS</b>
             <p id="reset-progress"></p>
             <progress id="reset-meter" max="25" value="0" aria-label="Doors cleared toward reset"></progress>
@@ -94,10 +94,10 @@
         endless mode. Claim missions for extra cash!
       </p>
       <p id="save"></p>
-      <p>Clear 25 doors to unlock your first prestige reset. Each next layer requires
+      <p id="prestige-help" hidden>Clear 25 doors to unlock your first prestige reset. Each next layer requires
         25 more doors cleared in one run. Reset for a new currency and permanent
         upgrades, or push further for more currency. All prestige progress survives resets.</p>
-      <p>Erase all progress below also deletes every prestige currency and upgrade.</p>
+      <p id="prestige-erase-warning" hidden>Erase all progress below also deletes every prestige currency and upgrade.</p>
       <button id="reset">ERASE ALL PROGRESS</button>
     </dialog>
     <dialog id="victory">
